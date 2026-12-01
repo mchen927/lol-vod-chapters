@@ -107,9 +107,9 @@ Where the two halves meet.
 
 Then read `src/pipeline.test.ts` to see mocking in action. The second
 half of the first test checks what we *sent*, not just what we got back.
-The last six tests check each kind of result, including an early AFK
-surrender. They use the `resultFor` helper, so each test only has to list
-the values it's checking.
+The last seven tests check each kind of result, including surrenders by
+either team. They use the `resultFor` helper, so each test only has to
+list the values it's checking.
 
 ### 7. `src/phase1.ts` — read last
 

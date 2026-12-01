@@ -137,7 +137,7 @@ test("findGamesInVod returns an empty list when nothing was played", async () =>
  * `outcome` holds the values Riot would send for the streamer. The "?"
  * means a value can be left out. This lets us test what happens when Riot
  * doesn't send gameEndedInEarlySurrender. The app doesn't use the last two
- * values, but they make the AFK surrender test more like a real game.
+ * values, but they make the surrender tests more like real games.
  *
  * Use this once per test. It replaces fetch each time, and afterEach (at
  * the top of this file) puts the real one back when the test ends.
@@ -212,6 +212,17 @@ test("an early surrender with an AFK teammate is a loss, not a remake", async ()
     challenges: { hadAfkTeammate: 1 },
   });
   assert.equal(result, "loss");
+});
+
+test("a game the enemy team surrenders is a win", async () => {
+  // Based on games 22 and 23 in the real run. A surrender doesn't always
+  // mean the streamer lost, because either team can surrender.
+  const result = await resultFor({
+    win: true,
+    gameEndedInEarlySurrender: false,
+    gameEndedInSurrender: true,
+  });
+  assert.equal(result, "win");
 });
 
 test("a game without Riot's remake value still uses win or loss", async () => {

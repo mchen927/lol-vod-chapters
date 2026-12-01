@@ -118,9 +118,9 @@ function matchToChapter(
   return {
     matchId: match.metadata.matchId,
     offsetSeconds: placement.offsetSeconds,
-    // NOT YET VERIFIED BY A REAL RUN: adding "?t=1h2m3s" to a VOD link is
-    // how Twitch's own share button makes timestamped links. Phase 1's
-    // manual check (click the links) is what confirms it.
+    // Adding "?t=1h2m3s" to a VOD link opens the video at that time.
+    // Checked by hand on 2026-11-30: 4 of 4 links from one real VOD opened
+    // in the right place (see "Findings" in README.md).
     url: `${vod.url}?t=${formatOffset(placement.offsetSeconds)}`,
     champion: me.championName,
     role: me.teamPosition,

@@ -7,9 +7,9 @@ This is Phase 1 of a larger project: a Chrome extension that adds a game
 list to any League streamer's VOD. Phase 1 is a command-line script that
 proves the core idea works before anything else gets built.
 
-**Status:** code written and tested with fake API replies. Not yet run
-against the real Twitch and Riot APIs. That first real run is your next
-step.
+**Status:** works on the first real stream we tried. All 4 of the links we
+checked opened in the right place (see [Findings](#findings)). So far,
+that is one stream from one streamer.
 
 ## The idea in one line
 
@@ -31,15 +31,23 @@ Subtract, and you know where in the video each game is.
 
 ### 1. Get Twitch credentials
 
-1. Go to https://dev.twitch.tv/console and log in.
-2. Click **Register Your Application**.
-3. Name: anything. OAuth Redirect URL: `http://localhost`. Pick any
-   category. If asked for a client type, choose **Confidential**.
-4. Open the app you created. Copy the **Client ID**, then click
-   **New Secret** and copy the **Client Secret**.
+1. Verify your Twitch email and turn on two-factor authentication at
+   https://www.twitch.tv/settings/security. Twitch requires both.
+2. Go to https://dev.twitch.tv/console and log in. If it was already open,
+   refresh the page.
+3. Open the **Applications** tab and click **Register Your Application**.
+4. Name: anything no other Twitch app is using. OAuth Redirect URL:
+   `http://localhost`, then click **Add**. Pick a category. If asked for a
+   client type, choose **Confidential**.
+5. Complete the "I'm not a robot" check and click **Create**.
+6. Under **Developer Applications**, click **Manage** next to your app.
+   Copy the **Client ID**, then click **New Secret** and copy the secret.
+   Making another secret later stops the old one from working.
 
-(Button names are from memory and may differ slightly. Twitch may also ask
-you to turn on two-factor authentication first.)
+(Checked against Twitch's guide on 2026-11-30:
+https://dev.twitch.tv/docs/authentication/register-app/. The guide doesn't
+say whether `http://localhost` is allowed and doesn't mention client types,
+so those two details are still unverified.)
 
 ### 2. Get a Riot development key
 
@@ -105,12 +113,28 @@ them by hand:
 4. Write down what you found below. These notes become real material for
    the final README and for interviews.
 
-### Findings (fill these in)
+### Findings
 
-- Streamer tested:
-- Links that landed correctly: _ of _
-- Measured delay:
-- Surprises:
+From a real run on 2026-11-30 (US Eastern time):
+
+- **Streamer tested:** detderT (`detdert#wolf`, NA), using
+  [one finished stream](https://www.twitch.tv/videos/2944562899) that
+  started at 2026-11-29T18:59:57Z and lasted 15h51m30s.
+- **Games found:** 23, all Ranked Solo/Duo. 22 were full games and 1 was a
+  remake (see below).
+- **Links that landed correctly:** 4 of 4 checked, by eye. They were games
+  1, 7, 13 and 22, at 0h8m33s, 4h32m11s, 9h11m45s and 14h26m17s. The other
+  19 links were not checked.
+- **Measured delay:** not measured exactly. The 4 links looked right with
+  `--delay=0`, so no delay setting was needed for this stream.
+- **Surprises:**
+  - Game 18 was a remake: it lasted 80 seconds, and Riot's data had
+    `gameEndedInEarlySurrender: true`. The script still lists it as a
+    `WIN`, which is misleading. This is not fixed yet.
+  - Some gaps between games are long. The script doesn't know why. The
+    streamer may have been playing something else, for example.
+  - A new Riot key was rejected at first (`401 Unknown apikey`), then
+    worked a short time later. We didn't confirm why.
 
 ## If something goes wrong
 

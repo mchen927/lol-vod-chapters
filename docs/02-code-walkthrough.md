@@ -118,6 +118,8 @@ The only file that touches the outside world on your behalf.
 | File | Purpose |
 | --- | --- |
 | `package.json` | Project name, the `npm run ...` shortcuts, dev tools. `"type": "module"` turns on modern `import` syntax. |
+| `package-lock.json` | The exact version and checksum of every installed package. npm writes it, so don't edit it by hand, but do commit it. |
+| `node_modules/` | The downloaded packages. Git ignores it, and `npm install` recreates it. |
 | `tsconfig.json` | How strict the type checker is. Each option is commented. |
 | `.env.example` | Template for your keys. Safe to share. |
 | `.gitignore` | Files git must never upload. `.env` is the one that matters. |

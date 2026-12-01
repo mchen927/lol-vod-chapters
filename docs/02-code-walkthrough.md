@@ -95,20 +95,29 @@ know versus what you assume is a professional habit.
 Where the two halves meet.
 
 - `LOOKBACK_SECONDS`: why we search 90 minutes before the VOD starts.
+- `GameResult`: the three ways a game can end: win, loss or remake.
 - `findLaneOpponent`: same role, other team.
+- `gameResult`: chooses the result. It checks for a remake first, because
+  Riot still sets `win` for remakes. An early surrender after someone
+  goes AFK is still a win or loss. The comment explains the evidence for
+  the rule and why it's marked UNVERIFIED.
 - `matchToChapter`: one Riot match → one row for the game list.
 - `findGamesInVod`: the recipe. Note the comment on why matches are
   fetched one at a time.
 
 Then read `src/pipeline.test.ts` to see mocking in action. The second
 half of the first test checks what we *sent*, not just what we got back.
+The last seven tests check each kind of result, including surrenders by
+either team. They use the `resultFor` helper, so each test only has to
+list the values it's checking.
 
 ### 7. `src/phase1.ts` — read last
 
 The only file that touches the outside world on your behalf.
 
 - `parseArgs` validates everything you typed.
-- `printChapter` formats one game.
+- `printChapter` formats one game. It shows `WIN`, `LOSS` or `REMAKE`,
+  and `padEnd(6)` keeps the columns lined up.
 - `main` reads like a checklist of the data flow above.
 - The last block runs `main` and turns any error into a readable message
   plus a failing exit code.

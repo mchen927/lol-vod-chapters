@@ -1,0 +1,12 @@
+# Secrets. The single most important line in this file.
+.env
+
+# Private notes for AI coding assistants. Kept on this computer only.
+CLAUDE.md
+
+# Installed packages. Anyone can recreate this folder with "npm install".
+node_modules/
+
+# OS and editor clutter
+.DS_Store
+.vscode/

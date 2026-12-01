@@ -1,0 +1,194 @@
+# Concepts behind the code
+
+Read this before the code. Each section is one idea the project depends
+on, where it shows up, and why it matters. Nothing here assumes you have
+seen it before.
+
+## 1. What an API is
+
+An API is a way for one program to ask another program for data. A website
+is built for humans: you get a page with buttons and pictures. An API is
+built for code: you get just the data, in a predictable shape.
+
+You ask by sending an **HTTP request** to a URL, the same thing a browser
+does when you visit a page. The pieces of a request:
+
+| Piece | What it is | Example in this project |
+| --- | --- | --- |
+| Method | What you want to do. `GET` reads, `POST` creates. | `GET` a list of videos |
+| URL | Which thing you want. | `https://api.twitch.tv/helix/videos` |
+| Query string | Options, after the `?`. | `?user_id=123&type=archive` |
+| Headers | Extra info about the request, such as who you are. | `X-Riot-Token: RGAPI-...` |
+| Body | Data you are sending (mostly for `POST`). | Our client ID and secret |
+
+The reply has a **status code** and usually a body.
+
+| Code | Meaning | What our code does |
+| --- | --- | --- |
+| 200 | OK | Uses the data |
+| 401 / 403 | Not allowed (bad or expired key) | Tells you to fix the key |
+| 404 | Doesn't exist | "No such account" |
+| 429 | Too many requests | Waits, then retries |
+
+Where: `src/http.ts` handles all of this in one place.
+
+## 2. JSON
+
+The reply body is text in a format called JSON. It looks like a
+JavaScript object:
+
+    { "id": "111", "duration": "6h26m14s", "type": "archive" }
+
+`response.json()` turns that text into a real object you can use as
+`video.duration`.
+
+## 3. API keys, secrets and tokens
+
+APIs need to know who is calling, to prevent abuse and enforce limits.
+
+- **Riot** uses one **API key**. You send it in a header on every call.
+- **Twitch** uses a two-step scheme called **OAuth**. You hold a
+  **client ID** (public name of your app) and a **client secret**
+  (its password). You trade those for a short-lived **access token**, and
+  send the token on every call. The benefit: the long-lived secret is sent
+  once, and the thing you send repeatedly expires on its own.
+
+The specific trade we use is the **client credentials flow**, meant for a
+server acting as itself. It suits us because we only read public data.
+
+Where: `getAppAccessToken` in `src/twitch.ts`.
+
+## 4. Environment variables and `.env`
+
+Keys must never be written in code, because code gets shared. Instead
+they go in **environment variables**: named values handed to a program
+when it starts. We keep them in a file called `.env`, and Node loads it
+with the `--env-file=.env` flag.
+
+`.gitignore` lists `.env`, which tells git to pretend the file doesn't
+exist. `.env.example` is the safe, empty template that does get shared.
+
+Leaked keys are one of the most common real-world security mistakes.
+Getting this habit right on day one is worth more than it looks.
+
+Where: `src/config.ts`.
+
+## 5. Epoch time, and seconds versus milliseconds
+
+Computers store a moment as one number: how long since midnight UTC on
+1 January 1970. That is **epoch time**. One number means no time zones
+and easy subtraction, which is exactly what this project needs.
+
+The trap is the unit. Some systems count **seconds**, others
+**milliseconds** (1000 times bigger). Mix them and your answer is off by a
+factor of 1000 with no error message.
+
+This project meets both, sometimes from the same company:
+
+| Value | Unit |
+| --- | --- |
+| Twitch `created_at` | Text: `2026-11-29T18:00:00Z` (the `Z` means UTC) |
+| Twitch `duration` | Text: `6h26m14s` |
+| Riot `startTime` / `endTime` (sent) | Seconds |
+| Riot `gameStartTimestamp` (received) | Milliseconds |
+| Riot `gameDuration` | Seconds |
+
+Our rule: **inside the code everything is milliseconds; convert only at
+the edges.**
+
+Where: `src/time.ts`, with a cheat sheet at the top.
+
+## 6. Async code: `async`, `await`, Promise
+
+A network request takes a while. JavaScript doesn't freeze while waiting.
+A function that starts slow work immediately returns a **Promise**: an
+IOU for a value that will arrive later.
+
+`await` means "pause this function until the IOU is paid, then give me
+the value". A function that uses `await` must be marked `async`.
+
+    const user = await getUserByLogin(auth, "somename");
+    // this line runs only after Twitch has answered
+
+Without `await` you would be holding the IOU, not the user.
+
+Where: every function in `twitch.ts`, `riot.ts` and `pipeline.ts`.
+
+## 7. TypeScript and types
+
+TypeScript is JavaScript plus **types**: labels saying what shape a value
+has.
+
+    export interface TwitchVideo {
+      id: string;
+      duration: string;
+    }
+
+Now the editor autocompletes `video.duration`, and flags `video.lenght`
+as a mistake before the code ever runs.
+
+One limit to understand early: **types are erased before the code runs**.
+They are a promise to the compiler, not a runtime check. If Riot sends
+something unexpected, TypeScript won't notice. That is why `getMatch`
+checks the important fields with real `if` statements.
+
+`<T>` is a **generic**: a placeholder type. `fetchJson<TwitchUser>(...)`
+means "I expect a `TwitchUser` back".
+
+This project runs `.ts` files directly. Modern Node does it by deleting
+the type annotations and running what remains, so there is no build step.
+
+## 8. Rate limits
+
+APIs cap how fast one key may call them. Riot's development keys have
+low caps. Going over gets a 429 reply.
+
+Two defenses, both in the code:
+1. **Don't burst.** `pipeline.ts` fetches matches one at a time.
+2. **Back off.** `http.ts` waits and retries on a 429, using the server's
+   `Retry-After` header when present.
+
+Phase 2 adds a third: **caching**, meaning never ask twice for something
+that can't change. A finished match never changes.
+
+## 9. Riot's identifiers and routing
+
+- **Riot ID:** what players see, `GameName#TAG`. Can be changed.
+- **PUUID:** a permanent internal ID. Never changes. Always store this.
+- **Match ID:** like `NA1_4873621950`. The prefix is the server.
+- **Routing:** Riot runs separate API hosts per world region. Match data
+  for a North American player lives on `americas.api.riotgames.com`.
+
+## 10. Pure functions, and why the code is split up
+
+A **pure function** depends only on its inputs and changes nothing
+outside itself. `parseTwitchDuration("3m21s")` is always 201.
+
+Pure functions are trivially testable. So the design puts as much logic
+as possible into pure functions (`time.ts`) and keeps the messy parts
+(network in `twitch.ts` and `riot.ts`, printing in `phase1.ts`) thin.
+
+This is called **separation of concerns**, and it is a real answer to the
+interview question "how did you structure it and why?".
+
+## 11. Tests and mocking
+
+A **test** calls your code with known inputs and fails if the result is
+wrong. Run them with `npm test`.
+
+Network code is harder to test because the real API is slow, changes
+daily and needs keys. The fix is **mocking**: during a test, replace
+`fetch` with a fake that returns prepared replies. The code under test
+can't tell the difference.
+
+Where: `src/time.test.ts` (plain tests), `src/pipeline.test.ts` (mocking).
+
+## 12. Why stream delay matters
+
+Many streamers broadcast a few minutes late so opponents can't watch
+their screen live. If a game truly starts at 18:00:00 and the delay is 3
+minutes, viewers see it start at 18:03:00, so it sits 3 minutes later in
+the VOD than the plain subtraction says.
+
+The delay can't be read from any API. You measure it by eye in Phase 1
+and pass it with `--delay`. In Phase 2 it becomes a per-streamer setting.

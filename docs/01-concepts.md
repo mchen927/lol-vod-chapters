@@ -192,3 +192,25 @@ the VOD than the plain subtraction says.
 
 The delay can't be read from any API. You measure it by eye in Phase 1
 and pass it with `--delay`. In Phase 2 it becomes a per-streamer setting.
+
+## 13. Packages, version ranges and lockfiles
+
+A **package** is code someone else published for others to use. `npm
+install` reads `package.json` and downloads the packages it lists, plus
+any packages those need. The extra ones are called **transitive
+dependencies**. For example, we ask for `@types/node`, and it needs
+`undici-types`.
+
+Ours are all `devDependencies`: tools for checking the code, not code the
+program needs when it runs. That is why `npm test` works before
+`npm install`, but `npm run typecheck` does not.
+
+`package.json` usually gives a **range** of versions. `^5.8.0` means
+"5.8.0 or newer, but below 6.0.0". With only a range, two people could
+install different versions and get different results.
+`package-lock.json` fixes that by recording the exact version of every
+package, plus a checksum (a fingerprint of the download) so npm can tell
+if a file isn't the one it expected.
+
+Commit the lockfile. Don't commit `node_modules/`, where the downloaded
+packages live: it is large, and the lockfile is enough to recreate it.

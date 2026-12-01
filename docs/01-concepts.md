@@ -205,6 +205,12 @@ We fixed the remake bug this way. Tests still have a limit: they check
 that the code follows our rule, not that the rule is right. Only real
 data can tell us how Riot marks remakes.
 
+A fake can also be **too simple**. Our first fake Riot searches returned
+the same games no matter what times we asked for, so they couldn't catch
+a search that stopped too soon. `mockRiotByEndTime` uses the search
+times, like the real search seems to. A mock is most useful when it
+copies the parts of the real thing that could cause the bug.
+
 Where: `src/time.test.ts` (plain tests), `src/pipeline.test.ts` (mocking).
 
 ## 12. Why stream delay matters

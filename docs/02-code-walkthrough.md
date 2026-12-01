@@ -83,7 +83,7 @@ Same pattern, three functions:
 1. `getAccountByRiotId`: `Name#TAG` → PUUID. Shows how to turn raw HTTP
    errors into advice a person can act on.
 2. `getMatchIds`: match IDs in a time window. **Seconds**, not
-   milliseconds.
+   milliseconds. Riot seems to use when each match **ended** (UNVERIFIED).
 3. `getMatch`: one match's details, plus a runtime check that the fields
    we do math on are really there.
 
@@ -94,7 +94,12 @@ know versus what you assume is a professional habit.
 
 Where the two halves meet.
 
-- `LOOKBACK_SECONDS`: why we search 90 minutes before the VOD starts.
+- `LOOKBACK_SECONDS`: why we start searching 90 minutes before the VOD.
+  With a stream delay, a game that really ended before the VOD started
+  can still show on stream.
+- `LOOKAHEAD_SECONDS`: why we keep searching for 90 minutes after the VOD.
+  Riot's search seems to use when a game ends, so stopping with the VOD
+  would miss a game that's still going.
 - `GameResult`: the three ways a game can end: win, loss or remake.
 - `findLaneOpponent`: same role, other team.
 - `gameResult`: chooses the result. It checks for a remake first, because
@@ -107,7 +112,9 @@ Where the two halves meet.
 
 Then read `src/pipeline.test.ts` to see mocking in action. The second
 half of the first test checks what we *sent*, not just what we got back.
-The last seven tests check each kind of result, including surrenders by
+`mockRiotByEndTime` is a more realistic fake that uses the search times.
+Its test checks that we find a game that's still going when the VOD ends,
+but leave out one that starts later. The last seven tests check each kind of result, including surrenders by
 either team. They use the `resultFor` helper, so each test only has to
 list the values it's checking.
 
@@ -138,9 +145,9 @@ The only file that touches the outside world on your behalf.
 If you can answer these, you understand Phase 1.
 
 1. Why does `getMatchIds` divide by 1000 but `placeGameInVod` doesn't?
-2. A streamer goes live mid-game. Which constant makes sure that game is
-   still found, and which function then stops it getting a negative
-   position?
+2. A game is still going when the VOD ends. Which constant helps us find
+   it, and which function marks it as cut off? If a game was already going
+   when the VOD started, how does that function avoid a negative position?
 3. Why would `Promise.all` in `findGamesInVod` be faster, and why don't
    we use it?
 4. If Riot renamed `gameStartTimestamp`, where would the error appear,

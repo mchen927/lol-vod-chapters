@@ -22,6 +22,15 @@ import type { Match, MatchParticipant, RiotRouting } from "./riot.ts";
 import { formatOffset, msToSeconds, placeGameInVod, vodWindow } from "./time.ts";
 import type { TwitchVideo } from "./twitch.ts";
 
+/**
+ * How a game ended. The "|" means "or", so a result must be exactly one of
+ * these three words. This is called a union type.
+ *
+ * WHY NOT KEEP `win` AND ADD `isRemake`? Then a game could be marked as
+ * both a win and a remake. With one value, that can't happen.
+ */
+export type GameResult = "win" | "loss" | "remake";
+
 /** One game found inside a VOD: everything the side panel will show. */
 export interface GameChapter {
   matchId: string;
@@ -34,7 +43,12 @@ export interface GameChapter {
   role: string;
   /** The enemy in the same role, or null if it can't be determined. */
   opponentChampion: string | null;
-  win: boolean;
+  /**
+   * The streamer's win or loss, or "remake" if the game was remade.
+   * "remake" doesn't include penalties: Riot can still give an AFK player
+   * a loss for a remake.
+   */
+  result: GameResult;
   kills: number;
   deaths: number;
   assists: number;
@@ -86,6 +100,32 @@ function findLaneOpponent(
 }
 
 /**
+ * Decides whether a game was a win, a loss or a remake for this player.
+ *
+ * WHY CHECK FOR A REMAKE FIRST? Riot still sets `win` for remakes. In the
+ * remake we checked, the streamer had win: true, so checking `win` first
+ * would call it a win.
+ *
+ * UNVERIFIED: Riot's docs don't clearly say what gameEndedInEarlySurrender
+ * means. We checked 23 games from one stream on 2026-12-01. It was true
+ * for all 10 players in the one remake (80 seconds long). It was false for
+ * everyone in the other 22 games, including 7 that ended in a surrender.
+ * If a surrendered game is ever shown as a remake, check this rule first.
+ *
+ * WHY NOT USE THE GAME'S LENGTH TOO? Riot's remake guide gives different
+ * time limits in different places. Any limit we chose would be a guess,
+ * and it could miss a real remake.
+ */
+function gameResult(player: MatchParticipant): GameResult {
+  // "=== true" means false and missing (undefined) both skip this step.
+  if (player.gameEndedInEarlySurrender === true) {
+    return "remake";
+  }
+  // "a ? b : c" is a short if/else: use b if a is true, otherwise use c.
+  return player.win ? "win" : "loss";
+}
+
+/**
  * Converts one Riot match into a chapter, or null if it isn't in the VOD
  * or the player isn't in the match.
  */
@@ -125,7 +165,7 @@ function matchToChapter(
     champion: me.championName,
     role: me.teamPosition,
     opponentChampion: opponent === null ? null : opponent.championName,
-    win: me.win,
+    result: gameResult(me),
     kills: me.kills,
     deaths: me.deaths,
     assists: me.assists,

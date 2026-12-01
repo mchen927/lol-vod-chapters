@@ -95,10 +95,10 @@ Example output (from a run with fake data):
 
     2 game(s) in "Climbing":
 
-     1. [0h0m0s   ] LOSS Viego (JUNGLE) vs Nidalee  7/2/9  Ranked Solo/Duo
+     1. [0h0m0s   ] LOSS   Viego (JUNGLE) vs Nidalee  7/2/9  Ranked Solo/Duo
         https://www.twitch.tv/videos/111?t=0h0m0s
         note: already in progress when the stream started
-     2. [1h40m0s  ] WIN  Lee Sin (JUNGLE) vs Graves  7/2/9  Ranked Solo/Duo
+     2. [1h40m0s  ] WIN    Lee Sin (JUNGLE) vs Graves  7/2/9  Ranked Solo/Duo
         https://www.twitch.tv/videos/111?t=1h40m0s
 
 ## The Phase 1 experiment
@@ -128,9 +128,15 @@ From a real run on 2026-11-30 (US Eastern time):
 - **Measured delay:** not measured exactly. The 4 links looked right with
   `--delay=0`, so no delay setting was needed for this stream.
 - **Surprises:**
-  - Game 18 was a remake: it lasted 80 seconds, and Riot's data had
-    `gameEndedInEarlySurrender: true`. The script still lists it as a
-    `WIN`, which is misleading. This is not fixed yet.
+  - Game 18 was a remake that lasted 80 seconds, but this run listed it
+    as a `WIN`. On 2026-12-01, we compared all 23 games. Riot's
+    `gameEndedInEarlySurrender` value was `true` only for the remake. It
+    was `false` for the other 22, including 7 that ended in a surrender.
+    The code now uses this value to show `REMAKE`. We ran it on the same
+    stream again and compared all 23 games with the first run. Only game
+    18 changed, from `WIN` to `REMAKE`. That makes 11 wins, 11 losses and
+    1 remake. We've still only seen one remake, and Riot's docs don't
+    clearly explain the value, so the rule might not work for every game.
   - Some gaps between games are long. The script doesn't know why. The
     streamer may have been playing something else, for example.
   - A new Riot key was rejected at first (`401 Unknown apikey`), then

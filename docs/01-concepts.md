@@ -135,6 +135,19 @@ checks the important fields with real `if` statements.
 `<T>` is a **generic**: a placeholder type. `fetchJson<TwitchUser>(...)`
 means "I expect a `TwitchUser` back".
 
+A **union type** lists the values that are allowed. `|` means "or":
+
+    type GameResult = "win" | "loss" | "remake";
+
+A game's result can be only one of these. With separate `win` and
+`isRemake` values, a game could be marked as both. Choosing types that
+don't allow impossible combinations helps prevent bugs.
+
+A `?` after a field's name makes it **optional**, so it might be missing.
+If you read a missing field, you get `undefined`. That's why `gameResult`
+checks `gameEndedInEarlySurrender === true`: both `false` and `undefined`
+mean "not marked as a remake".
+
 This project runs `.ts` files directly. Modern Node does it by deleting
 the type annotations and running what remains, so there is no build step.
 
@@ -180,6 +193,17 @@ Network code is harder to test because the real API is slow, changes
 daily and needs keys. The fix is **mocking**: during a test, replace
 `fetch` with a fake that returns prepared replies. The code under test
 can't tell the difference.
+
+When you fix a bug, it helps to **write the test first**:
+
+1. **Red:** write a test for the correct behavior and watch it fail. This
+   shows that the test can catch the bug.
+2. **Green:** change the code until the test passes. Run the older tests
+   too, to check that nothing else broke.
+
+We fixed the remake bug this way. Tests still have a limit: they check
+that the code follows our rule, not that the rule is right. Only real
+data can tell us how Riot marks remakes.
 
 Where: `src/time.test.ts` (plain tests), `src/pipeline.test.ts` (mocking).
 

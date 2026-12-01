@@ -60,7 +60,18 @@ export interface MatchParticipant {
   teamPosition: string;
   /** 100 = blue side, 200 = red side. */
   teamId: number;
+  /**
+   * Whether Riot says this player won. Don't use this alone to decide a
+   * game's result: in the remake we checked, one whole team had `true`.
+   * See gameResult in pipeline.ts.
+   */
   win: boolean;
+  /**
+   * Seems to be true for remakes. The "?" means it might be missing, so
+   * the code must work without it. UNVERIFIED: Riot's docs don't clearly
+   * explain this field. See gameResult in pipeline.ts for what we checked.
+   */
+  gameEndedInEarlySurrender?: boolean;
   kills: number;
   deaths: number;
   assists: number;

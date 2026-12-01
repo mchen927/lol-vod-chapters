@@ -126,3 +126,75 @@ test("findGamesInVod returns an empty list when nothing was played", async () =>
   });
   assert.deepEqual(chapters, []);
 });
+
+// --- Results: win, loss or remake ---------------------------------------
+// In the first real run, an 80-second remake was shown as a WIN. Riot sent
+// win: true for the streamer, and the code didn't check for a remake.
+
+/**
+ * Runs the pipeline on one fake game and returns that game's result.
+ *
+ * `outcome` holds the values Riot would send for the streamer. The "?"
+ * means gameEndedInEarlySurrender can be left out, so we can test what
+ * happens when Riot doesn't send it.
+ *
+ * Use this once per test. It replaces fetch each time, and afterEach (at
+ * the top of this file) puts the real one back when the test ends.
+ */
+async function resultFor(outcome: { win: boolean; gameEndedInEarlySurrender?: boolean }) {
+  const match = fakeMatch("NA1_RESULT", VOD_START_MS + 20 * 60_000, "JarvanIV", "Taliyah");
+
+  // Change only the streamer's values. "..." copies every field from an
+  // object. Because `outcome` comes second, its values replace any fields
+  // in `p` that have the same name.
+  const participants = match.info.participants.map((p) =>
+    p.puuid === STREAMER ? { ...p, ...outcome } : p,
+  );
+  const reply = { ...match, info: { ...match.info, participants } };
+
+  mock.method(globalThis, "fetch", async (input: string | URL | Request) =>
+    String(input).includes("/by-puuid/")
+      ? Response.json(["NA1_RESULT"])
+      : Response.json(reply),
+  );
+
+  const chapters = await findGamesInVod({
+    riotApiKey: "RGAPI-test",
+    routing: "americas",
+    puuid: STREAMER,
+    vod,
+  });
+
+  // Make sure we're checking a real chapter. Without this, a missing game
+  // would look the same as a missing result.
+  const chapter = chapters[0];
+  assert.ok(chapter !== undefined);
+  return chapter.result;
+}
+
+test("a remake is a remake, even when Riot says the streamer won", async () => {
+  // The same values Riot sent for game 18 in the real run.
+  const result = await resultFor({ win: true, gameEndedInEarlySurrender: true });
+  assert.equal(result, "remake");
+});
+
+test("a remake is a remake, even when Riot says the streamer lost", async () => {
+  // In game 18, the other team had win: false. It was still a remake.
+  const result = await resultFor({ win: false, gameEndedInEarlySurrender: true });
+  assert.equal(result, "remake");
+});
+
+test("a normal win is a win", async () => {
+  const result = await resultFor({ win: true, gameEndedInEarlySurrender: false });
+  assert.equal(result, "win");
+});
+
+test("a normal loss is a loss", async () => {
+  const result = await resultFor({ win: false, gameEndedInEarlySurrender: false });
+  assert.equal(result, "loss");
+});
+
+test("a game without Riot's remake value still uses win or loss", async () => {
+  const result = await resultFor({ win: false });
+  assert.equal(result, "loss");
+});

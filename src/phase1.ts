@@ -111,7 +111,9 @@ export function parseArgs(argv: string[]): CliArgs {
 
 /** Prints one game as a small block of text. */
 function printChapter(index: number, chapter: GameChapter): void {
-  const result = chapter.win ? "WIN " : "LOSS";
+  // Show "win" as "WIN", and so on. "REMAKE" is the longest word, with 6
+  // letters. padEnd(6) adds spaces to the others so the columns line up.
+  const result = chapter.result.toUpperCase().padEnd(6);
   const role = chapter.role === "" ? "no role" : chapter.role;
   const versus = chapter.opponentChampion === null ? "" : ` vs ${chapter.opponentChampion}`;
   const kda = `${chapter.kills}/${chapter.deaths}/${chapter.assists}`;

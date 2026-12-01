@@ -106,6 +106,12 @@ function findLaneOpponent(
  * remake we checked, the streamer had win: true, so checking `win` first
  * would call it a win.
  *
+ * WHAT ABOUT EARLY SURRENDERS WHEN SOMEONE IS AFK? They aren't remakes, so
+ * they still count as a win or loss. Despite its name,
+ * gameEndedInEarlySurrender was false in the one likely example we found.
+ * That game was surrendered at 12m26s, and 4 of the 5 players on the
+ * losing team had challenges.hadAfkTeammate set to 1.
+ *
  * UNVERIFIED: Riot's docs don't clearly say what gameEndedInEarlySurrender
  * means. We checked 23 games from one stream on 2026-12-01. It was true
  * for all 10 players in the one remake (80 seconds long). It was false for

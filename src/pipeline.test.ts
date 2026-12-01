@@ -135,13 +135,19 @@ test("findGamesInVod returns an empty list when nothing was played", async () =>
  * Runs the pipeline on one fake game and returns that game's result.
  *
  * `outcome` holds the values Riot would send for the streamer. The "?"
- * means gameEndedInEarlySurrender can be left out, so we can test what
- * happens when Riot doesn't send it.
+ * means a value can be left out. This lets us test what happens when Riot
+ * doesn't send gameEndedInEarlySurrender. The app doesn't use the last two
+ * values, but they make the AFK surrender test more like a real game.
  *
  * Use this once per test. It replaces fetch each time, and afterEach (at
  * the top of this file) puts the real one back when the test ends.
  */
-async function resultFor(outcome: { win: boolean; gameEndedInEarlySurrender?: boolean }) {
+async function resultFor(outcome: {
+  win: boolean;
+  gameEndedInEarlySurrender?: boolean;
+  gameEndedInSurrender?: boolean;
+  challenges?: { hadAfkTeammate?: number };
+}) {
   const match = fakeMatch("NA1_RESULT", VOD_START_MS + 20 * 60_000, "JarvanIV", "Taliyah");
 
   // Change only the streamer's values. "..." copies every field from an
@@ -191,6 +197,20 @@ test("a normal win is a win", async () => {
 
 test("a normal loss is a loss", async () => {
   const result = await resultFor({ win: false, gameEndedInEarlySurrender: false });
+  assert.equal(result, "loss");
+});
+
+test("an early surrender with an AFK teammate is a loss, not a remake", async () => {
+  // Based on game 16 in the real run, which the streamer's team surrendered
+  // at 12m26s. Four of the five players on that team had hadAfkTeammate: 1.
+  // "Early surrender" in Riot's field name sounds like it covers this kind
+  // of game, but the field was false for all 10 players.
+  const result = await resultFor({
+    win: false,
+    gameEndedInEarlySurrender: false,
+    gameEndedInSurrender: true,
+    challenges: { hadAfkTeammate: 1 },
+  });
   assert.equal(result, "loss");
 });
 

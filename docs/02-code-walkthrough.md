@@ -98,16 +98,18 @@ Where the two halves meet.
 - `GameResult`: the three ways a game can end: win, loss or remake.
 - `findLaneOpponent`: same role, other team.
 - `gameResult`: chooses the result. It checks for a remake first, because
-  Riot still sets `win` for remakes. Its comment explains the evidence
-  for the rule and why it's marked UNVERIFIED.
+  Riot still sets `win` for remakes. An early surrender after someone
+  goes AFK is still a win or loss. The comment explains the evidence for
+  the rule and why it's marked UNVERIFIED.
 - `matchToChapter`: one Riot match → one row for the game list.
 - `findGamesInVod`: the recipe. Note the comment on why matches are
   fetched one at a time.
 
 Then read `src/pipeline.test.ts` to see mocking in action. The second
 half of the first test checks what we *sent*, not just what we got back.
-The last five tests check each kind of result. They use the `resultFor`
-helper, so each test only has to list the values it's checking.
+The last six tests check each kind of result, including an early AFK
+surrender. They use the `resultFor` helper, so each test only has to list
+the values it's checking.
 
 ### 7. `src/phase1.ts` — read last
 

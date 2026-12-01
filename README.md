@@ -137,6 +137,12 @@ From a real run on 2026-11-30 (US Eastern time):
     18 changed, from `WIN` to `REMAKE`. That makes 11 wins, 11 losses and
     1 remake. We've still only seen one remake, and Riot's docs don't
     clearly explain the value, so the rule might not work for every game.
+  - Game 16 looks like an early surrender after a player went AFK. It
+    ended at 12m26s, and 4 of the 5 players on the losing team had
+    `hadAfkTeammate: 1`. This isn't a remake. Even though its name says
+    "early surrender", `gameEndedInEarlySurrender` was `false` for all 10
+    players, so the script correctly shows a `LOSS`. We've only checked
+    one game like this.
   - Some gaps between games are long. The script doesn't know why. The
     streamer may have been playing something else, for example.
   - A new Riot key was rejected at first (`401 Unknown apikey`), then

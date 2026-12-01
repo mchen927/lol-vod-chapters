@@ -1,0 +1,45 @@
+{
+  // tsconfig.json tells the TypeScript checker (tsc) how strict to be and
+  // what kind of JavaScript environment our code runs in.
+  // We only use tsc to CHECK types ("npm run typecheck"). Node runs the .ts
+  // files directly, so tsc never has to produce output files.
+  "compilerOptions": {
+    // Which JavaScript features we may use. Node 22 supports all of ES2022.
+    "target": "ES2022",
+
+    // "NodeNext" = follow the same import rules Node itself uses.
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+
+    // Turn on every strict check. This is what makes TypeScript worth using:
+    // it refuses code where a value might be undefined, mistyped, etc.
+    "strict": true,
+
+    // arr[0] has type "T | undefined" instead of "T". Forces us to handle
+    // the "list was empty" case, which is a very common real-world bug.
+    "noUncheckedIndexedAccess": true,
+
+    // Check only, never write .js files.
+    "noEmit": true,
+
+    // Lets us write `import "./time.ts"` (with the .ts ending), which Node
+    // requires when it runs TypeScript directly.
+    "allowImportingTsExtensions": true,
+
+    // Node runs .ts by simply deleting the type annotations. That only works
+    // if we avoid the few TypeScript features that need real compilation
+    // (like `enum`). This flag makes tsc reject those features for us.
+    "erasableSyntaxOnly": true,
+
+    // Requires `import type` for type-only imports, so Node knows it can
+    // delete them safely.
+    "verbatimModuleSyntax": true,
+
+    // Don't type-check library internals; faster and less noise.
+    "skipLibCheck": true,
+
+    // Load Node's own type definitions (process, fetch, node:test, ...).
+    "types": ["node"]
+  },
+  "include": ["src"]
+}

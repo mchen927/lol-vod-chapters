@@ -1,0 +1,19 @@
+{
+  "name": "lol-vod-chapters",
+  "version": "0.1.0",
+  "description": "Finds every League of Legends game inside a Twitch VOD and the timestamp where it starts.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "phase1": "node --env-file=.env src/phase1.ts",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}

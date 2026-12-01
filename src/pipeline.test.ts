@@ -108,9 +108,13 @@ test("findGamesInVod returns chapters in video order with correct links", async 
   // Now check what we SENT to Riot.
   const listRequest = new URL(requests[0]?.url ?? "");
   assert.equal(listRequest.hostname, "americas.api.riotgames.com");
-  // Seconds, not milliseconds, and starting 90 minutes before the VOD.
+  // Seconds, not milliseconds. The search starts 90 minutes before the VOD
+  // and stops 90 minutes after it. The VOD is 3 hours long.
   assert.equal(listRequest.searchParams.get("startTime"), String(VOD_START_MS / 1000 - 90 * 60));
-  assert.equal(listRequest.searchParams.get("endTime"), String(VOD_START_MS / 1000 + 3 * 3600));
+  assert.equal(
+    listRequest.searchParams.get("endTime"),
+    String(VOD_START_MS / 1000 + 3 * 3600 + 90 * 60),
+  );
   // The key travelled in the header on every request.
   assert.ok(requests.every((r) => r.apiKey === "RGAPI-test"));
 });
@@ -125,6 +129,76 @@ test("findGamesInVod returns an empty list when nothing was played", async () =>
     vod,
   });
   assert.deepEqual(chapters, []);
+});
+
+// --- Games still going when the VOD ends ---------------------------------
+// The fake searches above return the same games no matter what times we
+// ask for, so they can't catch a search that stops too soon.
+
+/**
+ * Replaces fetch with a fake Riot search that uses the search times. It
+ * only lists games that ENDED between startTime and endTime.
+ *
+ * WHY THE END? On 2026-12-01, we tested six real games. Each one was found
+ * only when the search included its end. UNVERIFIED: Riot's docs don't say
+ * which time the search uses. We also didn't test a game that ends at
+ * exactly startTime or endTime, so including those here is a guess. This
+ * test doesn't depend on it.
+ *
+ * ReturnType<typeof fakeMatch> means "whatever type fakeMatch returns", so
+ * we don't have to write out that type again.
+ */
+function mockRiotByEndTime(matches: ReturnType<typeof fakeMatch>[]): void {
+  mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
+    const url = new URL(String(input));
+
+    // Reply to the match-list request with games that ended in time.
+    if (url.pathname.includes("/by-puuid/")) {
+      const from = Number(url.searchParams.get("startTime"));
+      const to = Number(url.searchParams.get("endTime"));
+      const found = matches.filter((m) => {
+        // The start is in milliseconds, but the length and search times
+        // are in seconds. Change the start to seconds before adding.
+        const endSeconds = m.info.gameStartTimestamp / 1000 + m.info.gameDuration;
+        return endSeconds >= from && endSeconds <= to;
+      });
+      return Response.json(found.map((m) => m.metadata.matchId));
+    }
+
+    // Reply to a single-match request: the ID is the last path segment.
+    const id = url.pathname.slice(url.pathname.lastIndexOf("/") + 1);
+    return Response.json(matches.find((m) => m.metadata.matchId === id));
+  });
+}
+
+test("a game still going when the VOD ends is found and marked as cut off", async () => {
+  // The VOD ends at 180 minutes. Every fake game lasts 30 minutes.
+  mockRiotByEndTime([
+    // 60 to 90 minutes: fully inside the VOD.
+    fakeMatch("NA1_INSIDE", VOD_START_MS + 60 * 60_000, "Viego", "Nidalee"),
+    // 170 to 200 minutes: starts in the VOD, but ends after it.
+    fakeMatch("NA1_CUT_OFF", VOD_START_MS + 170 * 60_000, "Lee Sin", "Graves"),
+    // 210 to 240 minutes: starts after the VOD, so it must not be listed,
+    // even if the search goes far enough to find it.
+    fakeMatch("NA1_AFTER", VOD_START_MS + 210 * 60_000, "Elise", "Kindred"),
+  ]);
+
+  const chapters = await findGamesInVod({
+    riotApiKey: "RGAPI-test",
+    routing: "americas",
+    puuid: STREAMER,
+    vod,
+  });
+
+  assert.deepEqual(
+    chapters.map((c) => c.matchId),
+    ["NA1_INSIDE", "NA1_CUT_OFF"],
+  );
+
+  // The game inside the VOD isn't cut off, but the last one is.
+  assert.equal(chapters[0]?.cutOffByVodEnd, false);
+  assert.equal(chapters[1]?.cutOffByVodEnd, true);
+  assert.equal(chapters[1]?.offsetSeconds, 170 * 60);
 });
 
 // --- Results: win, loss or remake ---------------------------------------

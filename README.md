@@ -143,6 +143,15 @@ From a real run on 2026-11-30 (US Eastern time):
     "early surrender", `gameEndedInEarlySurrender` was `false` for all 10
     players, so the script correctly shows a `LOSS`. We've only checked
     one game like this.
+  - Riot's match search seems to use when a game **ends**, not when it
+    starts. On 2026-12-01, we tested 6 games from this stream. Each one
+    was found only when the search included its end. Riot's docs don't
+    say which time the search uses. Our search stopped when the VOD ended,
+    so it could miss a game that was still going. It now searches for
+    another 90 minutes. We ran the old and new versions on 10 finished
+    streams and compared every detail of each game. Both found the same
+    176 games, with no differences. None of those games were cut off at
+    the end of a VOD, so we've only tested that case with fake data.
   - Some gaps between games are long. The script doesn't know why. The
     streamer may have been playing something else, for example.
   - A new Riot key was rejected at first (`401 Unknown apikey`), then

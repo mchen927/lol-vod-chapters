@@ -135,7 +135,11 @@ export async function getAccountByRiotId(
 }
 
 /**
- * Step 2: IDs of matches a player played between two moments.
+ * Step 2: IDs of a player's matches between two moments.
+ *
+ * This seems to list matches that ENDED between those moments, no matter
+ * when they started. UNVERIFIED: Riot's docs don't say. The comment above
+ * LOOKBACK_SECONDS in pipeline.ts explains how we tested it.
  *
  * NOTE THE UNITS: Riot wants startTime/endTime in epoch SECONDS here,
  * even though match details come back in milliseconds.

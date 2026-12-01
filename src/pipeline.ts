@@ -70,16 +70,44 @@ export interface FindGamesOptions {
   delaySeconds?: number;
 }
 
+/*
+ * WHY SEARCH BEFORE AND AFTER THE VOD?
+ * Riot's match search seems to use when a game ENDS, not when it starts.
+ * The two constants below make the search longer, so it doesn't miss games
+ * near the start or end of the VOD. This may find games that aren't in the
+ * VOD, but placeGameInVod drops them. The only cost is a few more requests.
+ *
+ * UNVERIFIED: Riot's docs don't say which time the search uses. On
+ * 2026-12-01, we tested 6 games from one stream, from 80 to 2249 seconds
+ * long. Each one was found only when the search included its end.
+ */
+
 /**
  * How far before the VOD's start we ask Riot to look.
  *
- * WHY? A streamer may go live in the middle of a game. That game STARTED
- * before the VOD did, so a search beginning exactly at the VOD's start
- * could miss it. Looking 90 minutes earlier comfortably covers one long
- * game. Extra matches caught by the padding are harmless: placeGameInVod
- * drops anything that doesn't actually overlap the VOD.
+ * WHY? With a stream delay, a game can really end just before the VOD
+ * starts, but its ending still shows on stream. We need to look back by at
+ * least the length of the delay, and 90 minutes is far more than most
+ * streamers should need.
+ *
+ * Without a delay, we shouldn't need this, even if the streamer goes live
+ * during a game. That game ends after the VOD starts, so a search that
+ * starts with the VOD would find it.
  */
 const LOOKBACK_SECONDS = 90 * 60;
+
+/**
+ * How far past the VOD's end we ask Riot to look.
+ *
+ * WHY? A game can still be going when the VOD ends. It ends later, so a
+ * search that stops with the VOD would miss it.
+ *
+ * WHY 90 MINUTES? It should be long enough for almost any game to finish.
+ * It's our choice, not a Riot limit. We'd miss a game that ends more than
+ * 90 minutes after the VOD does. This also can't find a game that's still
+ * being played, because we only expect the search to list finished games.
+ */
+const LOOKAHEAD_SECONDS = 90 * 60;
 
 /**
  * Finds the enemy laner: the participant on the OTHER team with the SAME
@@ -148,7 +176,7 @@ function matchToChapter(
     delaySeconds,
   );
   if (placement === null) {
-    return null; // caught by the lookback padding but not actually on stream
+    return null; // found by the longer search, but not actually on stream
   }
 
   // A match has 10 participants. Find the row that is our streamer.
@@ -194,7 +222,7 @@ export async function findGamesInVod(options: FindGamesOptions): Promise<GameCha
     routing,
     puuid,
     msToSeconds(window.startMs) - LOOKBACK_SECONDS,
-    msToSeconds(window.endMs),
+    msToSeconds(window.endMs) + LOOKAHEAD_SECONDS,
   );
 
   const chapters: GameChapter[] = [];

@@ -259,7 +259,8 @@ test("a remake is a remake, even when Riot says the streamer won", async () => {
 });
 
 test("a remake is a remake, even when Riot says the streamer lost", async () => {
-  // In game 18, the other team had win: false. It was still a remake.
+  // Riot sent these values for 3 real remakes in other streams. We didn't
+  // use those games to make the rule.
   const result = await resultFor({ win: false, gameEndedInEarlySurrender: true });
   assert.equal(result, "remake");
 });
@@ -277,8 +278,9 @@ test("a normal loss is a loss", async () => {
 test("an early surrender with an AFK teammate is a loss, not a remake", async () => {
   // Based on game 16 in the real run, which the streamer's team surrendered
   // at 12m26s. Four of the five players on that team had hadAfkTeammate: 1.
+  // A game in another stream looked the same, but ended at 5m23s.
   // "Early surrender" in Riot's field name sounds like it covers this kind
-  // of game, but the field was false for all 10 players.
+  // of game, but the field was false for all 10 players in both games.
   const result = await resultFor({
     win: false,
     gameEndedInEarlySurrender: false,

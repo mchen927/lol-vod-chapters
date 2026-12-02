@@ -131,20 +131,28 @@ function findLaneOpponent(
  * Decides whether a game was a win, a loss or a remake for this player.
  *
  * WHY CHECK FOR A REMAKE FIRST? Riot still sets `win` for remakes. In the
- * remake we checked, the streamer had win: true, so checking `win` first
- * would call it a win.
+ * 4 remakes we found, the streamer had win: true once and win: false three
+ * times. Checking `win` first would call them 1 win and 3 losses.
  *
  * WHAT ABOUT EARLY SURRENDERS WHEN SOMEONE IS AFK? They aren't remakes, so
  * they still count as a win or loss. Despite its name,
- * gameEndedInEarlySurrender was false in the one likely example we found.
- * That game was surrendered at 12m26s, and 4 of the 5 players on the
- * losing team had challenges.hadAfkTeammate set to 1.
+ * gameEndedInEarlySurrender was false in both likely examples we found.
+ * Those games were surrendered at 5m23s and 12m26s. In each one, 4 of the
+ * 5 players on the losing team had challenges.hadAfkTeammate set to 1.
+ * Nobody had it set to 1 in the 4 remakes, so it can't be used to find
+ * them.
  *
  * UNVERIFIED: Riot's docs don't clearly say what gameEndedInEarlySurrender
- * means. We checked 23 games from one stream on 2026-12-01. It was true
- * for all 10 players in the one remake (80 seconds long). It was false for
- * everyone in the other 22 games, including 7 that ended in a surrender.
- * If a surrendered game is ever shown as a remake, check this rule first.
+ * means, so this rule is based on real games. We made it using 1 stream
+ * with 1 remake. On 2026-12-01, we checked it on 176 games in 10 streams,
+ * including that one:
+ *   - It was true for all 10 players in 4 games (69 to 80 seconds long).
+ *     3 of them weren't used to make the rule. We watched those 3 in the
+ *     VODs, and all 3 were remakes.
+ *   - It was false for all 10 players in the other 172 games, including
+ *     62 that ended in a surrender. The shortest one was 5m23s long.
+ * All of these games came from one streamer and one account. If a game's
+ * result ever looks wrong, check this rule first.
  *
  * WHY NOT USE THE GAME'S LENGTH TOO? Riot's remake guide gives different
  * time limits in different places. Any limit we chose would be a guess,

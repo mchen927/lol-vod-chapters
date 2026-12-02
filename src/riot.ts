@@ -62,8 +62,8 @@ export interface MatchParticipant {
   teamId: number;
   /**
    * Whether Riot says this player won. Don't use this alone to decide a
-   * game's result: in the remake we checked, one whole team had `true`.
-   * See gameResult in pipeline.ts.
+   * game's result: in all 4 remakes we checked, one whole team had `true`
+   * and the other had `false`. See gameResult in pipeline.ts.
    */
   win: boolean;
   /**

@@ -205,6 +205,24 @@ We fixed the remake bug this way. Tests still have a limit: they check
 that the code follows our rule, not that the rule is right. Only real
 data can tell us how Riot marks remakes.
 
+Real data works best as a test when it's **data you didn't use to make
+the rule**. We made the remake rule using one stream, so getting the
+right answer for that stream doesn't tell us much. It's like checking how
+well you know something by using questions you've already seen. The other
+streams were a better test:
+
+- **Decide what would prove you wrong before you look.** Otherwise, it's
+  easy to explain away bad results. For the remake rule, that included a
+  marked game that was long, or a very short game that wasn't marked.
+- **Look for both kinds of mistakes.** One is calling a normal game a
+  remake (a **false positive**). The other is missing a real remake (a
+  **false negative**).
+- **Check another source.** Riot's data and what happens in the VOD are
+  separate sources, so it means more when they agree.
+
+This makes us more confident, but it still isn't proof. All of the
+streams came from the same streamer.
+
 A fake can also be **too simple**. Our first fake Riot searches returned
 the same games no matter what times we asked for, so they couldn't catch
 a search that stopped too soon. `mockRiotByEndTime` uses the search

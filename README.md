@@ -135,14 +135,25 @@ From a real run on 2026-11-30 (US Eastern time):
     The code now uses this value to show `REMAKE`. We ran it on the same
     stream again and compared all 23 games with the first run. Only game
     18 changed, from `WIN` to `REMAKE`. That makes 11 wins, 11 losses and
-    1 remake. We've still only seen one remake, and Riot's docs don't
-    clearly explain the value, so the rule might not work for every game.
-  - Game 16 looks like an early surrender after a player went AFK. It
-    ended at 12m26s, and 4 of the 5 players on the losing team had
-    `hadAfkTeammate: 1`. This isn't a remake. Even though its name says
-    "early surrender", `gameEndedInEarlySurrender` was `false` for all 10
-    players, so the script correctly shows a `LOSS`. We've only checked
-    one game like this.
+    1 remake.
+  - We then checked the rule on 176 games in 10 streams, including the
+    first one. We chose what to look for before seeing the results. The
+    rule marked 4 games as remakes: game 18 and 3 that we hadn't used to
+    make the rule. All 4 lasted 1m09s to 1m20s and had 0 to 3 kills in
+    total. We watched the 3 new ones in the VODs, and all 3 were remakes.
+    The other 172 games all lasted at least 5m23s. 62 of them ended in a
+    surrender, and none were marked as remakes.
+  - Two of those surrendered games, including game 16, ended before 15
+    minutes (at 5m23s and 12m26s). In both, 4 of the 5 players on the
+    losing team had `hadAfkTeammate: 1`, so they look like early
+    surrenders after a player went AFK. These aren't remakes. Even though
+    its name says "early surrender", `gameEndedInEarlySurrender` was
+    `false` for all 10 players, so the script correctly shows a `LOSS`.
+  - The remake rule still has limits. All 176 games came from one streamer
+    on one account. We haven't seen the enemy team surrender early because
+    of an AFK player, and Riot's docs don't clearly explain the value. The
+    rule might not work for every game, so it's marked `UNVERIFIED` in the
+    code.
   - Riot's match search seems to use when a game **ends**, not when it
     starts. On 2026-12-01, we tested 6 games from this stream. Each one
     was found only when the search included its end. Riot's docs don't
